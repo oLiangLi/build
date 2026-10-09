@@ -1,0 +1,82 @@
+﻿##
+##	scenario filter : *.sc => C++ / TypeScript / JSON ...
+##
+##	$(X4C_NODE) $(X4C_BUILD_SYSTEM)/tools/script/scenario.cjs \
+##		$(filter %.sc,$(x4c_MODULE_ALL_SOURCE))         \
+##		--output-json-file=$(LOCAL_SCENARIO_JSON_FILE)  \
+##		--output-ts-file=$(LOCAL_SCENARIO_TS_FILE)      \
+##		--output-cc-basedir=$(LOCAL_SCENARIO_CC_BASEDIR)\
+##		--output-cc-header=$(LOCAL_SCENARIO_CC_HEADER)  \
+##		--output-cc-source=$(LOCAL_SCENARIO_CC_SOURCE)  \
+##		--output-cc-action=$(LOCAL_SCENARIO_CC_ACTION)
+##
+##	模块没有任何 *.sc 时不动作(不产生任何规则与命令) ...
+##	模块没有声明 LOCAL_SCENARIO_* 参数时仍然执行命令(等价于只做语法检查) ...
+##
+$(call x4c_register_filter,x4c_filter_grammar_scenario, filter_grammar_scenario(*.sc) )
+
+##
+##	LOCAL_SCENARIO_* => scenario.cjs 命令行参数 ...
+##	(参数与 core/common.mk 里注册的 local variant 一一对应)
+##
+define x4c_filter_grammar_scenario_args
+	$(if $(strip $(LOCAL_SCENARIO_JSON_FILE)),--output-json-file=$(LOCAL_SCENARIO_JSON_FILE))
+	$(if $(strip $(LOCAL_SCENARIO_TS_FILE)),--output-ts-file=$(LOCAL_SCENARIO_TS_FILE))
+	$(if $(strip $(LOCAL_SCENARIO_CC_BASEDIR)),--output-cc-basedir=$(LOCAL_SCENARIO_CC_BASEDIR))
+	$(if $(strip $(LOCAL_SCENARIO_CC_HEADER)),--output-cc-header=$(LOCAL_SCENARIO_CC_HEADER))
+	$(if $(strip $(LOCAL_SCENARIO_CC_SOURCE)),--output-cc-source=$(LOCAL_SCENARIO_CC_SOURCE))
+	$(if $(strip $(LOCAL_SCENARIO_CC_ACTION)),--output-cc-action=$(LOCAL_SCENARIO_CC_ACTION))
+endef
+
+##
+##	cc 插件的 header/source 是相对 basedir 的文件名(scenario.cjs: path.join(basedir, file)) ...
+##
+x4c_filter_grammar_scenario_cc_file = \
+	$(if $(strip $1),$(if $(strip $(LOCAL_SCENARIO_CC_BASEDIR)),$(LOCAL_SCENARIO_CC_BASEDIR)/$1,$1))
+
+##
+##	生成物 —— 作为规则的 target, 让 make 能处理依赖与增量 ...
+##	(必须与 scenario.cjs 实际写出的路径一致)
+##
+define x4c_filter_grammar_scenario_outputs
+	$(LOCAL_SCENARIO_JSON_FILE) $(LOCAL_SCENARIO_TS_FILE) \
+	$(call x4c_filter_grammar_scenario_cc_file,$(LOCAL_SCENARIO_CC_HEADER)) \
+	$(call x4c_filter_grammar_scenario_cc_file,$(LOCAL_SCENARIO_CC_SOURCE))
+endef
+
+# ----------------------------------------------------------------------------
+#	x4c_filter_grammar_scenario
+# ----------------------------------------------------------------------------
+define x4c_filter_grammar_scenario
+	$(eval __x4c_scenario_src := $(strip $(filter %.sc,$(x4c_MODULE_ALL_SOURCE))))
+	$(if $(__x4c_scenario_src),$(eval $(call x4c_filter_grammar_scenario_do,$(__x4c_scenario_src))))
+endef
+
+# ----------------------------------------------------------------------------
+#	x4c_filter_grammar_scenario_do <*.sc>
+# ----------------------------------------------------------------------------
+define x4c_filter_grammar_scenario_do
+	$(eval __x4c_scenario_out := $(strip $(call x4c_filter_grammar_scenario_outputs)))
+	$(eval __x4c_scenario_dir := $(strip $(sort $(LOCAL_SCENARIO_CC_BASEDIR) $(patsubst %/,%,$(dir $(__x4c_scenario_out))))))
+	$(eval __x4c_scenario_arg := $(strip $(call x4c_filter_grammar_scenario_args)))
+	$(eval __x4c_scenario_mkdir := $(if $(__x4c_scenario_dir),mkdir -p $(__x4c_scenario_dir),true))
+	$(eval $(call x4c_filter_grammar_scenario_generate,$1,$(__x4c_scenario_out),$(__x4c_scenario_mkdir),$(__x4c_scenario_arg)))
+endef
+
+# ----------------------------------------------------------------------------
+#	x4c_filter_grammar_scenario_generate <*.sc> <生成物> <准备输出目录> <参数...>
+#
+#	scenario.cjs 自己不会创建输出目录 ...
+#	scenario.cjs 只在内容变化时才写文件(cc/ts), 所以执行完后必须 touch 所有
+#	生成物, 否则它们的 mtime 会一直早于 *.sc/xModule.mk, make 每次都重跑 ...
+#	$2 为空(模块没有声明任何 LOCAL_SCENARIO_* 输出参数)时, 命令挂在
+#	$(LOCAL_MODULE)-prepare 上, 每次构建都会执行(等价于只做语法检查) ...
+# ----------------------------------------------------------------------------
+define x4c_filter_grammar_scenario_generate
+$(if $2,$(LOCAL_MODULE)-prepare : $2)
+$(if $2,$2,$(LOCAL_MODULE)-prepare) : $1 $(x4c_MODULE_MAKE_FILE)
+	$$(info SCENARIO $$<)
+	$$(hide) $3
+	$$(hide) $(X4C_NODE) $(X4C_BUILD_SYSTEM)/tools/script/scenario.cjs $1 $4
+	$$(hide) $(if $2,touch $2,true)
+endef

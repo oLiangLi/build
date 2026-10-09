@@ -65,6 +65,36 @@ $(call x4c_register_local_variant, LOCAL_ARFLAGS)
 ##
 $(call x4c_register_local_variant, LOCAL_BACKTRACE)
 
+##
+## --output-json-file=$(LOCAL_SCENARIO_JSON_FILE)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_JSON_FILE)
+
+##
+## --output-ts-file=$(LOCAL_SCENARIO_TS_FILE)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_TS_FILE)
+
+##
+## --output-cc-basedir=$(LOCAL_SCENARIO_CC_BASEDIR)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_CC_BASEDIR)
+
+##
+## --output-cc-header=$(LOCAL_SCENARIO_CC_HEADER)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_CC_HEADER)
+
+##
+## --output-cc-source=$(LOCAL_SCENARIO_CC_SOURCE)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_CC_SOURCE)
+
+##
+## --output-cc-action=$(LOCAL_SCENARIO_CC_ACTION)
+##
+$(call x4c_register_local_variant, LOCAL_SCENARIO_CC_ACTION)
+
 # ----------------------------------------------------------------------------
 #	Function: x4c_all_files_under_recursive
 #	Arguments: 1: pathname
@@ -205,7 +235,7 @@ X4C_ASM_SRC_EXT_LIST ?= %.s %.S %.asm %.ASM
 ##
 ##
 ##
-X4C_GENERAL_SOURCE_EXT ?= s S c C cpp cc cxx lc lmc jy yc ymc
+X4C_GENERAL_SOURCE_EXT ?= s S c C cpp cc cxx lc lmc sc jy yc ymc
 
 # ----------------------------------------------------------------------------
 # Function: add_general_source_files
