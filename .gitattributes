@@ -1,0 +1,2 @@
+html/js/jsWorld.js filter=lfs diff=lfs merge=lfs -text
+tools/script/scenario.cjs filter=lfs diff=lfs merge=lfs -text
